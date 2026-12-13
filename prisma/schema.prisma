@@ -1,0 +1,148 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum AssetStatus {
+  ACTIVE
+  OUT_OF_SERVICE
+  RETIRED
+}
+
+model Building {
+  id           Int      @id @default(autoincrement())
+  buildingCode String   @unique @map("building_code")
+  buildingName String   @map("building_name")
+  description  String?
+  status       Boolean  @default(true)
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  floors Floor[]
+  assets Asset[]
+
+  @@map("buildings")
+}
+
+model Floor {
+  id             Int      @id @default(autoincrement())
+  buildingId     Int      @map("building_id")
+  floorCode      String   @map("floor_code")
+  floorName      String   @map("floor_name")
+  legacyFloorId  String?  @map("legacy_floor_id")
+  floorOrder     Int      @default(0) @map("floor_order")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  building Building @relation(fields: [buildingId], references: [id], onDelete: Restrict)
+  rooms    Room[]
+  assets   Asset[]
+
+  @@unique([buildingId, floorCode])
+  @@index([buildingId])
+  @@map("floors")
+}
+
+model Room {
+  id          Int      @id @default(autoincrement())
+  floorId     Int      @map("floor_id")
+  roomCode    String?  @map("room_code")
+  roomName    String   @map("room_name")
+  roomType    String?  @map("room_type")
+  description String?
+  status      Boolean  @default(true)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  floor  Floor   @relation(fields: [floorId], references: [id], onDelete: Restrict)
+  assets Asset[]
+
+  @@unique([floorId, roomName])
+  @@index([floorId])
+  @@map("rooms")
+}
+
+model AssetCategory {
+  id           Int      @id @default(autoincrement())
+  categoryCode String   @unique @map("category_code")
+  categoryName String   @map("category_name")
+  description  String?
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  assets Asset[]
+
+  @@map("asset_categories")
+}
+
+model EquipmentType {
+  id                Int      @id @default(autoincrement())
+  equipmentTypeCode String   @unique @map("equipment_type_code")
+  equipmentTypeName String   @map("equipment_type_name")
+  equipmentFamily   String?  @map("equipment_family")
+  description       String?
+  isActive          Boolean  @default(true) @map("is_active")
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  assets Asset[]
+
+  @@map("equipment_types")
+}
+
+model Division {
+  id           Int      @id @default(autoincrement())
+  divisionCode String   @unique @map("division_code")
+  divisionName String   @map("division_name")
+  description  String?
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  assets Asset[]
+
+  @@map("divisions")
+}
+
+model Asset {
+  id               Int         @id @default(autoincrement())
+  assetCode        String      @unique @map("asset_code")
+  assetName        String      @map("asset_name")
+  noAsset          String?     @map("no_asset")
+  equipmentTypeId  Int         @map("equipment_type_id")
+  categoryId       Int         @map("category_id")
+  divisionId       Int         @map("division_id")
+  buildingId       Int         @map("building_id")
+  floorId          Int         @map("floor_id")
+  roomId           Int?        @map("room_id")
+  status           AssetStatus @default(ACTIVE)
+  description      String?
+  manufacturer     String?
+  model            String?
+  serialNumber     String?     @map("serial_number")
+  installationDate DateTime?   @map("installation_date")
+  createdAt        DateTime    @default(now()) @map("created_at")
+  updatedAt        DateTime    @updatedAt @map("updated_at")
+
+  equipmentType EquipmentType @relation(fields: [equipmentTypeId], references: [id], onDelete: Restrict)
+  category      AssetCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  division      Division      @relation(fields: [divisionId], references: [id], onDelete: Restrict)
+  building      Building     @relation(fields: [buildingId], references: [id], onDelete: Restrict)
+  floor         Floor        @relation(fields: [floorId], references: [id], onDelete: Restrict)
+  room          Room?        @relation(fields: [roomId], references: [id], onDelete: Restrict)
+
+  @@index([buildingId])
+  @@index([floorId])
+  @@index([roomId])
+  @@index([equipmentTypeId])
+  @@index([categoryId])
+  @@index([divisionId])
+  @@index([status])
+  @@index([noAsset])
+  @@map("assets")
+}
